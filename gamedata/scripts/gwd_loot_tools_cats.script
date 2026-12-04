@@ -1,0 +1,169 @@
+-- gwd_loot_tools_cats - the options of the addon, the categories of the items and the "junk" question.
+--
+-- Options: defaults, ids and reads (opt()). Categories (weapons / armor / ammo / food / medical / artefacts / misc) are
+-- found by the class of the item (the functions of _g.script and the clsid names), cached by section. Junk: the marks of
+-- gwd_inventory_sorting when it is installed (addons.import - an optional dependency), else the own list of the sections
+-- (configs\gwd_loot_tools\loot_categories.ltx, [junk_sections]). The list [never_take] there is never taken by "take
+-- all". No save data, no subscriptions: a plain module, nothing to take back in on_unload.
+-- Logs: utils.debug, lines start with [addon:gwd_loot_tools].
+
+ADDON_ID = "gwd_loot_tools"
+-- Options tab: the caption is the string ui_mm_<id of the tab>; values live in axr_options.ltx, section [<tab>]
+OPT_TAB = "gwd_loot_tools"
+
+CATEGORIES = {"weapons", "armor", "ammo", "food", "medical", "artefacts", "misc"}
+
+-- Defaults of the options (the id of an option is <addon id>_<name>); take_<category> is a check for every category
+OPT = {
+  enabled = {default = true},
+  autoloot_on_open = {default = false},
+  take_weapons = {default = true},
+  take_armor = {default = false},
+  take_ammo = {default = true},
+  take_food = {default = false},
+  take_medical = {default = true},
+  take_artefacts = {default = false},
+  take_misc = {default = false},
+  take_valuable = {default = false}, -- also take any item that costs at least min_cost
+  min_cost = {default = 300, min = 0, max = 5000},
+  respect_weight = {default = true},
+  skip_junk = {default = true},
+  confirm_disassemble = {default = true}
+}
+
+local INI_PATH = "gwd_loot_tools\\loot_categories.ltx"
+local OPTIONAL_LIB = "gwd_inventory_sorting"
+
+local cat_cache = {} -- [section] = {cat = category, quest = bool}
+local ini_sets = nil -- {junk = {[section] = true}, never = {[section] = true}}
+local sorting = nil -- the proxy of the export of gwd_inventory_sorting, or nil
+
+local function log(fmt, ...)
+  utils.debug("[addon:" .. ADDON_ID .. "] " .. fmt, ...)
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Options
+------------------------------------------------------------------------------------------------------------------------
+
+function option_key(name)
+  return OPT_TAB .. ":" .. ADDON_ID .. "_" .. name
+end
+
+function opt(name)
+  local v = addons.options.get(option_key(name))
+  if v == nil then
+    return OPT[name].default
+  end
+  return v
+end
+
+function enabled()
+  return opt("enabled") and true or false
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The ltx lists
+------------------------------------------------------------------------------------------------------------------------
+
+local function read_set(ini, section)
+  local set = {}
+  if ini:section_exist(section) then
+    local n = ini:line_count(section)
+    for i = 0, n - 1 do
+      local ok, key, value = ini:r_line(section, i, "", "")
+      if ok and value ~= "false" and value ~= "0" then
+        set[key] = true
+      end
+    end
+  end
+  return set
+end
+
+local function lists()
+  if not ini_sets then
+    local ini = ini_file(INI_PATH)
+    ini_sets = {junk = read_set(ini, "junk_sections"), never = read_set(ini, "never_take")}
+  end
+  return ini_sets
+end
+
+-- Sections that "take all" never takes
+function is_never(section)
+  return lists().never[section] == true
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Junk: the marks of gwd_inventory_sorting or the own list
+------------------------------------------------------------------------------------------------------------------------
+
+-- The export of the optional library; looked up again while it is missing (it may be loaded after this addon)
+function sorting_api()
+  if not sorting then
+    sorting = addons.import(OPTIONAL_LIB)
+  end
+  return sorting
+end
+
+function is_junk(obj)
+  local api = sorting_api()
+  if api and api.is_junk then
+    return api.is_junk(obj) and true or false
+  end
+  return lists().junk[obj:section()] == true
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Categories
+------------------------------------------------------------------------------------------------------------------------
+
+-- The category of a value of utils.item_category (the category of the base: the class of the item, then the
+-- debugger_category of its section) -> the category of the addon. GW medkits, drugs and repair kits are of the class
+-- S_FOOD, so the class alone is not enough - that is why the base function is used. quest, addon, consumable and misc
+-- go to "misc"; "quest" is kept apart (is_quest)
+local BASE_TO_CAT = {
+  weapon = "weapons", grenade = "weapons", explosive = "weapons",
+  outfit = "armor", helmet = "armor",
+  ammo = "ammo", medical = "medical", food = "food", artefact = "artefacts"
+}
+
+local function lookup(obj)
+  local sec = obj:section()
+  local entry = cat_cache[sec]
+  if not entry then
+    local base = utils.item_category(obj) or "misc"
+    entry = {cat = BASE_TO_CAT[base] or "misc", quest = base == "quest"}
+    cat_cache[sec] = entry
+  end
+  return entry
+end
+
+function category_of(obj)
+  return lookup(obj).cat
+end
+
+-- A quest item (the debugger_category quest of the section): never merged, disassembled or taken by the filter
+function is_quest(obj)
+  return lookup(obj).quest
+end
+-- Is the item taken by "take all by the filter" (the checks of the options; junk and the never list are checked here too)
+function passes_filter(obj)
+  local sec = obj:section()
+  if is_never(sec) or is_quest(obj) then
+    return false
+  end
+  if opt("skip_junk") and is_junk(obj) then
+    return false
+  end
+  if opt("take_" .. category_of(obj)) then
+    return true
+  end
+  return opt("take_valuable") and obj:cost() >= opt("min_cost")
+end
+
+-- addon_reload / the end of the Lua state
+function reset()
+  cat_cache = {}
+  ini_sets = nil
+  sorting = nil
+end

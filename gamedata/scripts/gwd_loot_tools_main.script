@@ -1,0 +1,215 @@
+-- gwd_loot_tools_main - entry point of the gwd_loot_tools addon: loot, combine and disassemble tools in the item menu.
+--
+-- Lines of the item menu (right click on an item in the inventory window, addons.register_item_menu):
+--   at an item of a corpse or a box (the search window):  "Take all such", "Take all: <category>", "Take all by the filter";
+--   at a multi-use item of the actor (the inventory window): "Combine all multi-use items";
+--   at a weapon, an outfit, a helmet or an item with a recipe:  "Disassemble" (and "Disassemble: confirm");
+--   at an ingredient of a craft recipe:                          "Assemble: <result> (have / need)".
+-- The disassembly needs the tools of the addon (weapons) or a knife in the slot (outfits); the parts go to the repair
+-- window of the base and to the craft of repair kits (configs\gwd_loot_tools\disassemble.ltx, mod_system_gwd_loot_tools.ltx).
+-- The filter of "take all by the filter" and of the optional auto pick-up (off by default) is set in the options tab:
+-- categories, "valuable" by the cost, the weight limit, junk is skipped. Junk comes from gwd_inventory_sorting (an
+-- optional dependency, addons.import; load_after in addon.ltx) or from the own list of configs\gwd_loot_tools\
+-- loot_categories.ltx. After items are moved the window is filled again (addons.inventory_reload, a newer engine).
+--
+-- Modules:
+--   gwd_loot_tools_main        - this one: the options tab, the menu lines, the auto pick-up, on_unload;
+--   gwd_loot_tools_cats        - the options values, categories, junk, the filter;
+--   gwd_loot_tools_loot        - take all such / by category / by the filter (transfer_item);
+--   gwd_loot_tools_combine     - the merge of the multi-use items;
+--   gwd_loot_tools_disassemble - the disassembly (tools, parts, recipes) and the two-click confirmation;
+--   gwd_loot_tools_craft       - the craft of [craft] of configs\gwd_loot_tools\disassemble.ltx.
+--
+-- No files of the base are replaced; DLTX patches add the items and the trade (configs\mod_system_gwd_loot_tools.ltx,
+-- configs\misc\trade\...). No save data. Takes back in on_unload: the menu lines, the time event
+-- of the auto pick-up, the subscription. Logs: utils.debug, lines start with [addon:gwd_loot_tools].
+
+local ADDON_ID = "gwd_loot_tools"
+
+-- Options tab order (plans/addons_gwd_wave/_brief_wave4_api.md)
+local OPT_TAB_ORDER = 994
+
+local MENU_IDS = {
+  "gwd_loot_tools_take_same", "gwd_loot_tools_take_category", "gwd_loot_tools_take_filtered",
+  "gwd_loot_tools_combine_all", "gwd_loot_tools_disassemble"
+}
+
+-- The time event of the auto pick-up (the window is filled a moment after the mode changes)
+local TIME_EVENT = "gwd_loot_tools"
+local TIME_EVENT_ACT = "autoloot"
+local AUTOLOOT_DELAY_S = 0.3
+
+local cats = gwd_loot_tools_cats
+local loot = gwd_loot_tools_loot
+local combine = gwd_loot_tools_combine
+local disassemble = gwd_loot_tools_disassemble
+local craft = gwd_loot_tools_craft
+
+local subscribed = false
+
+local function log(fmt, ...)
+  utils.debug("[addon:" .. ADDON_ID .. "] " .. fmt, ...)
+end
+
+local function tr(id)
+  return game.translate_string(id)
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Options
+------------------------------------------------------------------------------------------------------------------------
+
+local function register_options()
+  local OPT_TAB = cats.OPT_TAB
+  local function id(name)
+    return ADDON_ID .. "_" .. name
+  end
+  addons.options.register_tab({id = OPT_TAB, order = OPT_TAB_ORDER})
+  local function check(name)
+    addons.options.register(OPT_TAB, {id = id(name), typ = "check", default = cats.OPT[name].default})
+  end
+  check("enabled")
+  check("autoloot_on_open")
+  for i = 1, #cats.CATEGORIES do
+    check("take_" .. cats.CATEGORIES[i])
+  end
+  check("take_valuable")
+  addons.options.register(OPT_TAB, {
+    id = id("min_cost"), typ = "track", default = cats.OPT.min_cost.default, min = cats.OPT.min_cost.min,
+    max = cats.OPT.min_cost.max
+  })
+  check("respect_weight")
+  check("skip_junk")
+  check("confirm_disassemble")
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The item menu
+------------------------------------------------------------------------------------------------------------------------
+
+-- A corpse or a box of the search window (a living companion is not a source)
+local function source_condition(ctx)
+  return cats.enabled() and loot.source_ok(ctx.partner)
+end
+
+local function register_menus()
+  local function add(def)
+    if not addons.register_item_menu(def) then
+      log("the item menu line [%s] is refused", def.id)
+    end
+  end
+  add({
+    id = MENU_IDS[1], text = "st_gwd_lt_take_same", side = "partner", modes = {"dead_body"}, order = 400,
+    condition = source_condition,
+    action = function(ctx)
+      loot.take_same(ctx.partner, ctx.section)
+    end
+  })
+  add({
+    id = MENU_IDS[2], side = "partner", modes = {"dead_body"}, order = 401,
+    -- "Take all: <category of this item>"
+    text = function(ctx)
+      return strformat(tr("st_gwd_lt_take_category"), tr("st_gwd_lt_cat_" .. cats.category_of(ctx.item)))
+    end,
+    condition = source_condition,
+    action = function(ctx)
+      loot.take_category(ctx.partner, cats.category_of(ctx.item))
+    end
+  })
+  add({
+    id = MENU_IDS[3], text = "st_gwd_lt_take_filtered", side = "partner", modes = {"dead_body"}, order = 402,
+    condition = source_condition,
+    action = function(ctx)
+      loot.take_filtered(ctx.partner, false)
+    end
+  })
+  add({
+    id = MENU_IDS[4], text = "st_gwd_lt_combine_all", side = "actor", modes = {"inventory"}, order = 410,
+    condition = function(ctx)
+      return cats.enabled() and ctx.item:get_max_uses() > 1
+    end,
+    action = function()
+      combine.combine_all()
+    end
+  })
+  add({
+    id = MENU_IDS[5], side = "actor", modes = {"inventory"}, order = 420,
+    text = function(ctx)
+      return disassemble.line_text(ctx.id)
+    end,
+    condition = function(ctx)
+      return cats.enabled() and disassemble.can_disassemble(ctx.item, ctx.section)
+    end,
+    action = function(ctx)
+      disassemble.on_click(ctx)
+    end
+  })
+  -- "Assemble: <result>" at the ingredients of the recipes of [craft]
+  local defs = craft.menu_defs()
+  for i = 1, #defs do
+    add(defs[i])
+  end
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The auto pick-up
+------------------------------------------------------------------------------------------------------------------------
+
+-- The time event: the search window is open - take the items that pass the filter, once
+local function autoloot_step()
+  local menu = ActorMenu.get_actor_menu()
+  local partner = menu and (menu:GetPartner() or menu:GetInvBox())
+  if partner and actor_menu.get_mode() == 4 and loot.source_ok(partner) then
+    loot.take_filtered(partner, true)
+  end
+  return true
+end
+
+local function on_mode_changed(mode, last)
+  if mode == 4 and cats.enabled() and cats.opt("autoloot_on_open") then
+    CreateTimeEvent(TIME_EVENT, TIME_EVENT_ACT, AUTOLOOT_DELAY_S, autoloot_step)
+  elseif mode == 0 then
+    RemoveTimeEvent(TIME_EVENT, TIME_EVENT_ACT)
+  end
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Life cycle
+------------------------------------------------------------------------------------------------------------------------
+
+-- on_load runs in every Lua state (main menu included): only registrations here, no game yet
+function on_load(ctx)
+  log("on_load: version %s", ctx.version)
+  register_options()
+  register_menus()
+  -- the optional library: with load_after its export is already here, else it is found on the first use
+  if addons.import("gwd_inventory_sorting") then
+    log("gwd_inventory_sorting found: its junk marks are used")
+  end
+end
+
+-- The engine calls it at the start or the load of a game
+function on_game_start()
+  RegisterScriptCallback("actor_menu_mode_changed", on_mode_changed)
+  subscribed = true
+end
+
+-- End of the Lua state or addon_reload: take back the subscription, the time event and the menu lines (the base also
+-- takes them by the owner; the options go with the addon)
+function on_unload(ctx)
+  if subscribed then
+    UnregisterScriptCallback("actor_menu_mode_changed", on_mode_changed)
+    subscribed = false
+  end
+  RemoveTimeEvent(TIME_EVENT, TIME_EVENT_ACT)
+  for i = 1, #MENU_IDS do
+    addons.unregister_item_menu(MENU_IDS[i])
+  end
+  local craft_ids = craft.menu_ids()
+  for i = 1, #craft_ids do
+    addons.unregister_item_menu(craft_ids[i])
+  end
+  cats.reset()
+  disassemble.reset()
+  craft.reset()
+end

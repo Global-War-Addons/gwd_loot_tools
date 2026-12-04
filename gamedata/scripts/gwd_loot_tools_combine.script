@@ -1,0 +1,102 @@
+-- gwd_loot_tools_combine - "combine all multi-use items": medkits, canned food and the like with several uses are merged
+-- by their remaining uses.
+--
+-- For every section whose max uses are above 1 (get_max_uses) the remaining uses of all the items are added up, the
+-- first items are filled to the maximum, the next one gets the rest, the empty ones are released (alife_release).
+-- Example: three medkits of 1, 3 and 2 uses of 4 -> one full (4) and one of 2, one is gone. Only the items of the actor
+-- are touched. After the merge the window is filled again (addons.inventory_reload). No save data, no subscriptions.
+-- Logs: utils.debug, lines start with [addon:gwd_loot_tools].
+
+local ADDON_ID = "gwd_loot_tools"
+
+local function log(fmt, ...)
+  utils.debug("[addon:" .. ADDON_ID .. "] " .. fmt, ...)
+end
+
+local function tr(id)
+  return game.translate_string(id)
+end
+
+local function by_remaining_desc(a, b)
+  if a.rem ~= b.rem then
+    return a.rem > b.rem
+  end
+  return a.id < b.id
+end
+
+local cats = gwd_loot_tools_cats
+
+-- Groups the multi-use items of the actor by section: {[section] = {max = N, keep = bool, items = {{id, rem}, ...}}}.
+-- Quest items are skipped. keep - the section has remove_after_use = false: an empty item stays (with 0 uses)
+local function group_items()
+  local actor = db.actor
+  local groups = {}
+  actor:iterate_inventory(function(_, item)
+    local max = item:get_max_uses()
+    if max > 1 and not cats.is_quest(item) then
+      local sec = item:section()
+      local g = groups[sec]
+      if not g then
+        g = {max = max, keep = not system_ini():r_bool_ex(sec, "remove_after_use", true), items = {}}
+        groups[sec] = g
+      end
+      g.items[#g.items + 1] = {id = item:id(), rem = item:get_remaining_uses()}
+    end
+    return false
+  end, actor)
+  return groups
+end
+
+-- Merges one group; returns the number of changed items (new uses) and of released items
+local function merge_group(g)
+  local total = 0
+  for i = 1, #g.items do
+    total = total + g.items[i].rem
+  end
+  table.sort(g.items, by_remaining_desc)
+  local changed, released = 0, 0
+  for i = 1, #g.items do
+    local e = g.items[i]
+    local n = total < g.max and total or g.max
+    total = total - n
+    local obj = level.object_by_id(e.id)
+    if obj then
+      if n == 0 and not g.keep then
+        local se = alife_object(e.id)
+        if se then
+          alife_release(se, true)
+          released = released + 1
+        end
+      elseif n ~= e.rem then
+        obj:set_remaining_uses(n)
+        changed = changed + 1
+      end
+    end
+  end
+  return changed, released
+end
+
+-- The action of the menu line. Returns the number of changed and of released items
+function combine_all()
+  if not db.actor then
+    return 0, 0
+  end
+  local changed, released = 0, 0
+  for sec, g in pairs(group_items()) do
+    if #g.items > 1 then
+      local c, r = merge_group(g)
+      changed = changed + c
+      released = released + r
+      log("combine %s: %d items, %d changed, %d released", sec, #g.items, c, r)
+    end
+  end
+  if changed > 0 or released > 0 then
+    SetHudMsg(strformat(tr("st_gwd_lt_combined_fmt"), changed, released), 4)
+    if type(addons.inventory_reload) == "function" then
+      addons.inventory_reload()
+    end
+  else
+    SetHudMsg(tr("st_gwd_lt_nothing_combined"), 4)
+  end
+  return changed, released
+end

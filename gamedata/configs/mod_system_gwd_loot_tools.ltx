@@ -1,0 +1,165 @@
+; DLTX patch of the system.ltx tree by the addon gwd_loot_tools: the tools of the disassembly and its parts.
+; Rules of the patches - wiki/doc/addons/patches.md ("DLTX"). UTF-8 without BOM. A comment runs from ";" to the line end.
+;
+; Tools (gwd_tool_tier - what they disassemble, gwd_tool_uses - disassemblies until the tool breaks; the wear is the
+; condition of the item, use_condition = true shows it as a bar). The tiers and the parts are set in
+; configs\gwd_loot_tools\disassemble.ltx; a tool of a higher tier disassembles the lower tiers too.
+; Parts: "weapon parts" (from weapons) and "armour materials" (from outfits and helmets). They are repair parts of the
+; base: the repair window of a weapon / outfit repair kit lists them (repair_parts_include, appended below), one part
+; adds repair_part_bonus to the repair and is spent. Repair kits are crafted from them (the item menu, see the ltx).
+
+[gwd_tool_base]:identity_immunities
+$spawn                 = "devices\roubles"
+$prefetch              = 16
+class                  = S_PDA
+cform                  = skeleton
+radius                 = 68
+use_condition          = true
+can_trade              = true
+quest_item             = false
+inv_grid_width         = 2
+inv_grid_height        = 1
+inv_grid_x             = 0
+inv_grid_y             = 0
+attach_angle_offset    = -0.287979, 1.560923, 1.544060
+attach_position_offset = 0.096910, -0.013594, 0.107925
+attach_bone_name       = bip01_r_hand
+auto_attach            = false
+
+[gwd_tool_basic]:gwd_tool_base
+inv_icon               = ui_icon_equipment\items\gwd_tool_basic
+visual                 = dynamics\repair\toolkit_p.ogf
+inv_name               = st_gwd_tool_basic
+inv_name_short         = st_gwd_tool_basic
+description            = st_gwd_tool_basic_descr
+cost                   = 1200
+inv_weight             = 0.6
+gwd_tool_tier          = 1
+gwd_tool_uses          = 15
+
+[gwd_tool_fitter]:gwd_tool_base
+inv_icon               = ui_icon_equipment\items\gwd_tool_fitter
+visual                 = dynamics\repair\toolkit_s.ogf
+inv_name               = st_gwd_tool_fitter
+inv_name_short         = st_gwd_tool_fitter
+description            = st_gwd_tool_fitter_descr
+cost                   = 4500
+inv_weight             = 1.5
+gwd_tool_tier          = 2
+gwd_tool_uses          = 25
+
+[gwd_tool_gunsmith]:gwd_tool_base
+inv_icon               = ui_icon_equipment\items\gwd_tool_gunsmith
+visual                 = dynamics\repair\toolkit_wp.ogf
+inv_name               = st_gwd_tool_gunsmith
+inv_name_short         = st_gwd_tool_gunsmith
+description            = st_gwd_tool_gunsmith_descr
+cost                   = 12000
+inv_weight             = 2.5
+gwd_tool_tier          = 3
+gwd_tool_uses          = 40
+
+[gwd_part_base]:identity_immunities
+$spawn                 = "devices\roubles"
+$prefetch              = 16
+class                  = S_PDA
+cform                  = skeleton
+radius                 = 68
+can_trade              = true
+quest_item             = false
+inv_grid_width         = 1
+inv_grid_height        = 1
+inv_grid_x             = 0
+inv_grid_y             = 0
+attach_angle_offset    = -0.287979, 1.560923, 1.544060
+attach_position_offset = 0.096910, -0.013594, 0.107925
+attach_bone_name       = bip01_r_hand
+auto_attach            = false
+
+[gwd_weapon_parts]:gwd_part_base
+inv_icon               = ui_icon_equipment\items\gwd_weapon_parts
+visual                 = dynamics\repair\steel_wool.ogf
+inv_name               = st_gwd_weapon_parts
+inv_name_short         = st_gwd_weapon_parts
+description            = st_gwd_weapon_parts_descr
+cost                   = 220
+inv_weight             = 0.25
+repair_part_bonus      = 0.06
+
+[gwd_armor_materials]:gwd_part_base
+inv_icon               = ui_icon_equipment\items\gwd_armor_materials
+visual                 = dynamics\repair\textile_patch_m.ogf
+inv_name               = st_gwd_armor_materials
+inv_name_short         = st_gwd_armor_materials
+description            = st_gwd_armor_materials_descr
+cost                   = 200
+inv_weight             = 0.3
+repair_part_bonus      = 0.06
+
+; The repair kits of the base list the parts in their repair window (">" appends to the list of the base)
+![itm_gunsmith_toolkit]
+>repair_parts_include  = gwd_weapon_parts
+
+![itm_repairkit_tier_1]
+>repair_parts_include  = gwd_weapon_parts
+
+![itm_repairkit_tier_2]
+>repair_parts_include  = gwd_weapon_parts
+
+![itm_repairkit_tier_3]
+>repair_parts_include  = gwd_weapon_parts
+
+![solvent]
+>repair_parts_include  = gwd_weapon_parts
+
+![solvent_2]
+>repair_parts_include  = gwd_weapon_parts
+
+![gun_oil]
+>repair_parts_include  = gwd_weapon_parts
+
+![gun_oil_2]
+>repair_parts_include  = gwd_weapon_parts
+
+![gun_oil_3]
+>repair_parts_include  = gwd_weapon_parts
+
+![gun_oil_ru]
+>repair_parts_include  = gwd_weapon_parts
+
+![gun_oil_ru_2]
+>repair_parts_include  = gwd_weapon_parts
+
+![gun_oil_ru_d]
+>repair_parts_include  = gwd_weapon_parts
+
+![gun_oil_ru_d_2]
+>repair_parts_include  = gwd_weapon_parts
+
+; itm_outfit_toolkit inherits itm_gunsmith_toolkit: its own value keeps the weapon parts out of the outfit repair
+![itm_outfit_toolkit]
+repair_parts_include   = gwd_armor_materials
+
+![armor_repair_fa]
+>repair_parts_include  = gwd_armor_materials
+
+![armor_repair_fa_2]
+>repair_parts_include  = gwd_armor_materials
+
+![glue_a]
+>repair_parts_include  = gwd_armor_materials
+
+![glue_a_2]
+>repair_parts_include  = gwd_armor_materials
+
+![glue_b]
+>repair_parts_include  = gwd_armor_materials
+
+![glue_b_2]
+>repair_parts_include  = gwd_armor_materials
+
+![glue_e]
+>repair_parts_include  = gwd_armor_materials
+
+![glue_e_2]
+>repair_parts_include  = gwd_armor_materials

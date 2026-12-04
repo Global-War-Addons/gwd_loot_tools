@@ -1,0 +1,13 @@
+; gwd_loot_tools: lists of sections for the loot filter (gwd_loot_tools_cats.script).
+; One section per line: "section = true". A section that is not in the game is ignored.
+;
+; [junk_sections] - what "take all by the filter" skips (option "Skip junk") when gwd_inventory_sorting is NOT installed.
+; With gwd_inventory_sorting the marks of that addon are used instead (its own defaults.ltx lists the default junk).
+; [never_take] - what no "take all" line takes, whatever the filter says (quest items and the like). Add sections here.
+
+[junk_sections]
+bolt = true
+bolt_bag = true
+
+[never_take]
+; quest_item_example = true

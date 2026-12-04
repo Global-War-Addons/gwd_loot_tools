@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Строки аддона gwd_loot_tools (русский). Те же id должны быть в text\eng\: отката на другой язык нет.
+  Подписи опций - ui_mm_<id опции>, подсказки - ui_mm_<id опции>_hint, подпись вкладки - ui_mm_gwd_loot_tools.
+-->
+<string_table>
+    <string id="ui_mm_gwd_loot_tools">
+        <text>Инструменты лута</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_enabled">
+        <text>Инструменты лута</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_enabled_hint">
+        <text>Строки меню предмета: «Взять все такие», «Взять всё по фильтру» у трупа и ящика, «Объединить все многоразовые», «Разобрать». Перезаполнение окна после переноса работает на движке со списками, которые можно обновить.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_autoloot_on_open">
+        <text>Авто-подбор при открытии обыска</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_autoloot_on_open_hint">
+        <text>При открытии обыска трупа или ящика сразу забирает предметы по фильтру (категории ниже). По умолчанию выключено. Живых напарников не обыскивает.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_weapons">
+        <text>Брать: оружие</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_weapons_hint">
+        <text>Фильтр «Взять всё по фильтру» и авто-подбора: оружие и гранаты.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_armor">
+        <text>Брать: броню</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_armor_hint">
+        <text>Фильтр: броня и шлемы.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_ammo">
+        <text>Брать: патроны</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_ammo_hint">
+        <text>Фильтр: патроны.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_food">
+        <text>Брать: еду</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_food_hint">
+        <text>Фильтр: еда и напитки.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_medical">
+        <text>Брать: медицину</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_medical_hint">
+        <text>Фильтр: аптечки, бинты, антирад.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_artefacts">
+        <text>Брать: артефакты</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_artefacts_hint">
+        <text>Фильтр: артефакты.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_misc">
+        <text>Брать: прочее</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_misc_hint">
+        <text>Фильтр: всё остальное (приборы, детали, документы).</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_valuable">
+        <text>Брать: ценное</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_valuable_hint">
+        <text>Фильтр: дополнительно брать любой предмет, который стоит не меньше порога цены ниже, даже если его категория не отмечена.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_min_cost">
+        <text>Ценное: от цены</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_min_cost_hint">
+        <text>Порог цены для «ценного» (если «Брать: ценное» включено).</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_respect_weight">
+        <text>Не перегружаться</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_respect_weight_hint">
+        <text>Не брать предметы, после которых вес превысит допустимый для ходьбы. Дорогие предметы берутся первыми.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_skip_junk">
+        <text>Пропускать хлам</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_skip_junk_hint">
+        <text>Не брать предметы с пометкой «хлам» (из gwd_inventory_sorting, а без него — из списка в configs\gwd_loot_tools\loot_categories.ltx).</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_confirm_disassemble">
+        <text>Подтверждать разборку</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_confirm_disassemble_hint">
+        <text>Разборка предмета требует второго нажатия на строку меню «Разобрать: подтвердить» в течение 10 секунд.</text>
+    </string>
+    <string id="st_gwd_lt_cat_ammo">
+        <text>патроны</text>
+    </string>
+    <string id="st_gwd_lt_cat_armor">
+        <text>броня</text>
+    </string>
+    <string id="st_gwd_lt_cat_artefacts">
+        <text>артефакты</text>
+    </string>
+    <string id="st_gwd_lt_cat_food">
+        <text>еда</text>
+    </string>
+    <string id="st_gwd_lt_cat_medical">
+        <text>медицина</text>
+    </string>
+    <string id="st_gwd_lt_cat_misc">
+        <text>прочее</text>
+    </string>
+    <string id="st_gwd_lt_cat_weapons">
+        <text>оружие</text>
+    </string>
+    <string id="st_gwd_lt_combine_all">
+        <text>Объединить все многоразовые</text>
+    </string>
+    <string id="st_gwd_lt_combined_fmt">
+        <text>Объединено: изменено %d, убрано пустых %d</text>
+    </string>
+    <string id="st_gwd_lt_dis_equipped">
+        <text>Предмет надет или в слоте: сначала уберите его в рюкзак</text>
+    </string>
+    <string id="st_gwd_lt_dis_failed">
+        <text>Этот предмет нельзя разобрать сейчас</text>
+    </string>
+    <string id="st_gwd_lt_disassemble">
+        <text>Разобрать</text>
+    </string>
+    <string id="st_gwd_lt_disassemble_confirm">
+        <text>Разобрать: подтвердить</text>
+    </string>
+    <string id="st_gwd_lt_disassemble_hint">
+        <text>Выберите «Разобрать: подтвердить» в меню этого предмета в течение 10 секунд</text>
+    </string>
+    <string id="st_gwd_lt_disassembled_fmt">
+        <text>Разобрано: %s. Получено деталей: %d</text>
+    </string>
+    <string id="st_gwd_lt_nothing_combined">
+        <text>Нечего объединять</text>
+    </string>
+    <string id="st_gwd_lt_nothing_taken">
+        <text>Нечего брать</text>
+    </string>
+    <string id="st_gwd_lt_overweight_fmt">
+        <text>Не взято из-за веса: %d</text>
+    </string>
+    <string id="st_gwd_lt_take_category">
+        <text>Взять всё: %s</text>
+    </string>
+    <string id="st_gwd_lt_take_filtered">
+        <text>Взять всё по фильтру</text>
+    </string>
+    <string id="st_gwd_lt_take_same">
+        <text>Взять все такие</text>
+    </string>
+    <string id="st_gwd_lt_taken_fmt">
+        <text>Взято предметов: %d</text>
+    </string>
+    <string id="st_gwd_lt_dis_quest">
+        <text>Квестовый предмет нельзя разобрать</text>
+    </string>
+    <string id="st_gwd_lt_dis_partial">
+        <text>Начатый предмет нельзя разобрать: разбирается только целый</text>
+    </string>
+    <!-- Tools and parts of the disassembly, the craft -->
+    <string id="st_gwd_tool_basic">
+        <text>Отвёртки и ключи</text>
+    </string>
+    <string id="st_gwd_tool_basic_descr">
+        <text>Набор отвёрток, рожковых ключей и выколотка в брезентовой скрутке. Хватает, чтобы разобрать пистолет, пистолет-пулемёт или дробовик на детали.\n\nРазборка: пистолеты, ПП, дробовики. Износ: около 15 разборок.</text>
+    </string>
+    <string id="st_gwd_tool_fitter">
+        <text>Слесарный набор</text>
+    </string>
+    <string id="st_gwd_tool_fitter_descr">
+        <text>Ящик с торцевыми головками, съёмниками и надфилями. Берёт автоматы и винтовки, а с мелочью справляется тем более.\n\nРазборка: всё, что берут отвёртки, плюс автоматы и винтовки. Износ: около 25 разборок.</text>
+    </string>
+    <string id="st_gwd_tool_gunsmith">
+        <text>Набор оружейника</text>
+    </string>
+    <string id="st_gwd_tool_gunsmith_descr">
+        <text>Полный набор оружейного мастера: тиски, оправки, калибры, специальные ключи. Им разбирают снайперские винтовки, пулемёты и гранатомёты, а детали снимаются аккуратнее — получается на одну больше.\n\nРазборка: любое оружие, +1 деталь. Износ: около 40 разборок.</text>
+    </string>
+    <string id="st_gwd_weapon_parts">
+        <text>Оружейные детали</text>
+    </string>
+    <string id="st_gwd_weapon_parts_descr">
+        <text>Пружины, ударники, затворные задержки, штифты и прочая мелочь со снятого оружия.\n\nВ окне ремонта оружия выберите их как запчасть: одна деталь добавляет +6% к ремонту и тратится. Из 8 деталей собирается ремкомплект.</text>
+    </string>
+    <string id="st_gwd_armor_materials">
+        <text>Бронематериалы</text>
+    </string>
+    <string id="st_gwd_armor_materials_descr">
+        <text>Обрезки кевлара, бронепластины, ремни и куски прорезиненной ткани со снятых костюмов и шлемов.\n\nВ окне ремонта брони выберите их как запчасть: одна штука добавляет +6% к ремонту и тратится. Из 8 штук собирается набор для ремонта брони.</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_tool_1">
+        <text>Нужен инструмент: отвёртки и ключи (или лучше)</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_tool_2">
+        <text>Нужен инструмент: слесарный набор (или набор оружейника)</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_tool_3">
+        <text>Нужен инструмент: набор оружейника</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_knife">
+        <text>Чтобы разрезать броню, нужен нож в слоте ножа</text>
+    </string>
+    <string id="st_gwd_lt_dis_busy">
+        <text>Подождите, предыдущая разборка ещё идёт</text>
+    </string>
+    <string id="st_gwd_lt_dis_working_fmt">
+        <text>Разбираю: %s...</text>
+    </string>
+    <string id="st_gwd_lt_disassembled_part_fmt">
+        <text>Разобрано: %s. Получено: %d × %s</text>
+    </string>
+    <string id="st_gwd_lt_tool_broke_fmt">
+        <text>Инструмент износился и сломался: %s</text>
+    </string>
+    <string id="st_gwd_lt_craft_fmt">
+        <text>Собрать: %s (есть %d из %d)</text>
+    </string>
+    <string id="st_gwd_lt_craft_missing_fmt">
+        <text>Не хватает: %s (есть %d из %d)</text>
+    </string>
+    <string id="st_gwd_lt_crafted_fmt">
+        <text>Собрано: %s</text>
+    </string>
+</string_table>

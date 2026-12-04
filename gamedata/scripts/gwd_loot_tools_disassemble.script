@@ -1,0 +1,489 @@
+-- gwd_loot_tools_disassemble - "disassemble" an item of the actor into parts.
+--
+-- What can be disassembled (configs\gwd_loot_tools\disassemble.ltx):
+--   * an explicit recipe of [recipes] ("item section = part:count:chance, ...") - no tool needed;
+--   * any weapon whose "kind" has a tier in [weapons] -> weapon parts; it needs a tool of the tier or higher in the
+--     inventory (the items with gwd_tool_tier / gwd_tool_uses, mod_system_gwd_loot_tools.ltx): the lowest tool that
+--     fits is used and loses 1 / gwd_tool_uses of its condition, a worn out tool breaks. The attached addons come off
+--     (weapon_addon_detach of the engine; the scope of a weapon section with an integrated scope, dxr_scopes) and the
+--     cartridges of the magazine go back to the inventory;
+--   * any outfit or helmet -> armour materials ([outfits]); it needs a knife in the knife slot (it wears a little).
+-- How many parts: random between min and max of the tier, times (0.4 + 0.6 * condition), at least 1; the tool of the
+-- highest tier adds best_tool_bonus.
+-- The action: a short work (WORK_S, a sound) and then the item is released, the parts are created in the inventory.
+-- Confirmation: the box CUIActorMenu:CallMessageBoxYesNo of the engine does not report the answer to Lua in the
+-- inventory mode, so the addon asks in the item menu itself: the first click on "Disassemble" arms the item for
+-- CONFIRM_MS, the line then reads "Disassemble: confirm" - the second click does it (option "confirm disassemble").
+-- An item in a slot or on the belt, a quest item and a used multi-use item are never disassembled.
+-- No save data. Takes back in reset(): the time event of the work. Logs: utils.debug, lines start with
+-- [addon:gwd_loot_tools].
+
+local ADDON_ID = "gwd_loot_tools"
+local INI_PATH = "gwd_loot_tools\\disassemble.ltx"
+-- How long the armed item waits for the second click
+local CONFIRM_MS = 10000
+-- How long the work takes, seconds of game time of the time event
+local WORK_S = 1.5
+local TIME_EVENT = "gwd_loot_tools_dis"
+local TIME_EVENT_ACT = "work"
+-- The slots of the actor that hold equipped items: 1 .. SLOTS_COUNT - 1 (inventory_space.h: 13 backpack of the base, the
+-- number of slots is set by [inventory] slots_count of the build - the base has no function for it). item_in_slot of a slot
+-- that does not exist is nil, so the scan goes a little further than the base needs
+local SLOT_FIRST, SLOT_LAST = 1, 16
+local KNIFE_SLOT = 1
+
+local cats = gwd_loot_tools_cats
+
+local cfg = nil -- the parsed ltx: {recipes = {[section] = parts}, weapons = {...}, outfits = {...}}
+local armed = nil -- {id = item id, till = time_global() + CONFIRM_MS}
+local work = nil -- {id = item id} while the work goes on
+local snd = nil -- the sound of the work (kept so that it is not collected while it plays)
+
+local function log(fmt, ...)
+  utils.debug("[addon:" .. ADDON_ID .. "] " .. fmt, ...)
+end
+
+local function tr(id)
+  return game.translate_string(id)
+end
+
+local function item_name(section)
+  return tr(system_ini():r_string_ex(section, "inv_name") or section)
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Config
+------------------------------------------------------------------------------------------------------------------------
+
+-- "a:1:50, b" -> {{"a", 1, 50}, {"b", 1, 100}}; a part that is not in system.ltx is dropped
+local function parse_parts(item_section, value)
+  local parts = {}
+  for entry in string.gmatch(value, "[^,]+") do
+    local fields = {}
+    for f in string.gmatch(entry, "[^:%s]+") do
+      fields[#fields + 1] = f
+    end
+    local part = fields[1]
+    if part and system_ini():section_exist(part) then
+      local count = tonumber(fields[2] or "1") or 1
+      local chance = tonumber(fields[3] or "100") or 100
+      parts[#parts + 1] = {part, count, chance}
+    else
+      utils.warn("[addon:%s] recipe of %s: part '%s' is not in the game, skipped", ADDON_ID, item_section,
+        tostring(part))
+    end
+  end
+  return parts
+end
+
+-- "1, 2" -> 1, 2 (max is never below min)
+local function read_range(ini, section, key, def_min, def_max)
+  local lo, hi = def_min, def_max
+  if ini:line_exist(section, key) then
+    local a, b = string.match(ini:r_string_ex(section, key) or "", "(%d+)%s*,%s*(%d+)")
+    lo, hi = tonumber(a) or def_min, tonumber(b) or def_max
+  end
+  return lo, math.max(lo, hi)
+end
+
+local function read_part(ini, section)
+  local part = ini:r_string_ex(section, "part")
+  if part and system_ini():section_exist(part) then
+    return part
+  end
+  utils.warn("[addon:%s] %s: [%s] part '%s' is not in the game, the rule is off", ADDON_ID, INI_PATH, section,
+    tostring(part))
+  return nil
+end
+
+local function load_cfg()
+  if cfg then
+    return cfg
+  end
+  cfg = {recipes = {}, weapons = nil, outfits = nil}
+  local ini = ini_file(INI_PATH)
+  if ini:section_exist("recipes") then
+    local n = ini:line_count("recipes")
+    for i = 0, n - 1 do
+      local ok, key, value = ini:r_line("recipes", i, "", "")
+      if ok and value ~= "" and system_ini():section_exist(key) then
+        local parts = parse_parts(key, value)
+        if #parts > 0 then
+          cfg.recipes[key] = parts
+        end
+      end
+    end
+  end
+  if ini:section_exist("weapons") then
+    local part = read_part(ini, "weapons")
+    if part then
+      local w = {part = part, kinds = {}, tiers = {}}
+      local n = ini:line_count("weapons")
+      for i = 0, n - 1 do
+        local ok, key, value = ini:r_line("weapons", i, "", "")
+        local kind = ok and string.match(key, "^kind_(.+)$")
+        if kind then
+          w.kinds[kind] = tonumber(value)
+        end
+      end
+      for t = 1, 3 do
+        local lo, hi = read_range(ini, "weapons", "tier_" .. t, t, t + 1)
+        w.tiers[t] = {lo, hi}
+      end
+      w.exotic_cost = ini:r_float_ex("weapons", "exotic_cost") or 0
+      w.best_bonus = ini:r_float_ex("weapons", "best_tool_bonus") or 0
+      w.sound = ini:r_string_ex("weapons", "sound")
+      cfg.weapons = w
+    end
+  end
+  if ini:section_exist("outfits") then
+    local part = read_part(ini, "outfits")
+    if part then
+      local o = {part = part}
+      o.cost_mid = ini:r_float_ex("outfits", "cost_mid") or 8000
+      o.cost_high = ini:r_float_ex("outfits", "cost_high") or 25000
+      o.low = {read_range(ini, "outfits", "low", 1, 2)}
+      o.mid = {read_range(ini, "outfits", "mid", 2, 3)}
+      o.high = {read_range(ini, "outfits", "high", 3, 5)}
+      o.helmet_minus = ini:r_float_ex("outfits", "helmet_minus") or 0
+      o.knife_wear = ini:r_float_ex("outfits", "knife_wear") or 0
+      o.sound = ini:r_string_ex("outfits", "sound")
+      cfg.outfits = o
+    end
+  end
+  return cfg
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- What an item gives
+------------------------------------------------------------------------------------------------------------------------
+
+-- The tier of the tool a weapon needs, nil - not disassembled
+local function weapon_tier(section)
+  local w = load_cfg().weapons
+  if not w then
+    return nil
+  end
+  local ini = system_ini()
+  local tier = w.kinds[ini:r_string_ex(section, "kind") or ""]
+  if not tier then
+    return nil
+  end
+  if w.exotic_cost > 0 and (ini:r_float_ex(section, "cost") or 0) >= w.exotic_cost then
+    tier = 3
+  end
+  return math.max(1, math.min(3, math.floor(tier)))
+end
+
+-- The plan of the disassembly of an item: {kind = "recipe" | "weapon" | "outfit", ...}; nil - it cannot be disassembled
+local function plan_of(item, section)
+  local c = load_cfg()
+  local parts = c.recipes[section]
+  if parts then
+    return {kind = "recipe", parts = parts}
+  end
+  if c.weapons and IsWeapon(item) then
+    local tier = weapon_tier(section)
+    if tier then
+      return {kind = "weapon", tier = tier, part = c.weapons.part, range = c.weapons.tiers[tier]}
+    end
+    return nil
+  end
+  local o = c.outfits
+  if o and (IsOutfit(item) or IsHeadgear(item)) then
+    local cost = system_ini():r_float_ex(section, "cost") or 0
+    local range = cost < o.cost_mid and o.low or (cost < o.cost_high and o.mid or o.high)
+    local minus = IsHeadgear(item) and o.helmet_minus or 0
+    return {kind = "outfit", part = o.part, range = {math.max(1, range[1] - minus), math.max(1, range[2] - minus)}}
+  end
+  return nil
+end
+
+function can_disassemble(item, section)
+  return item ~= nil and plan_of(item, section) ~= nil
+end
+
+-- The lowest tool of the actor that disassembles the tier: obj, its tier, its uses; nil - no tool
+local function find_tool(tier)
+  local ini = system_ini()
+  local best, best_tier, best_uses = nil, nil, nil
+  db.actor:iterate_inventory(function(_, item)
+    local sec = item:section()
+    local t = ini:r_float_ex(sec, "gwd_tool_tier")
+    if t and t >= tier and item:condition() > 0 and (best_tier == nil or t < best_tier) then
+      best, best_tier, best_uses = item, t, math.max(1, ini:r_float_ex(sec, "gwd_tool_uses") or 1)
+    end
+    return false
+  end, db.actor)
+  return best, best_tier, best_uses
+end
+
+local function knife_in_slot()
+  local knife = db.actor:item_in_slot(KNIFE_SLOT)
+  if knife and IsWeapon(knife) and (knife:clsid() == clsid.wpn_knife_s or knife:clsid() == clsid.wpn_knife) then
+    return knife
+  end
+  return nil
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- Confirmation
+------------------------------------------------------------------------------------------------------------------------
+
+-- Is this item armed for the second click
+function is_armed(id)
+  return armed ~= nil and armed.id == id and time_global() < armed.till
+end
+
+-- The text of the menu line for the item: "Disassemble" or "Disassemble: confirm"
+function line_text(id)
+  if cats.opt("confirm_disassemble") and is_armed(id) then
+    return "st_gwd_lt_disassemble_confirm"
+  end
+  return "st_gwd_lt_disassemble"
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The action
+------------------------------------------------------------------------------------------------------------------------
+
+-- Worn: in a slot or on the belt
+local function equipped(item)
+  local actor = db.actor
+  local id = item:id()
+  if actor.is_on_belt and actor:is_on_belt(item) then
+    return true
+  end
+  for slot = SLOT_FIRST, SLOT_LAST do
+    local o = actor:item_in_slot(slot)
+    if o and o:id() == id then
+      return true
+    end
+  end
+  return false
+end
+
+-- Why an item cannot be disassembled now (a string id), nil - it can
+local function refusal(item, plan)
+  local parent = item:parent()
+  if not parent or parent:id() ~= db.actor:id() then
+    return "st_gwd_lt_dis_failed"
+  end
+  if cats.is_quest(item) then
+    return "st_gwd_lt_dis_quest"
+  end
+  if equipped(item) then
+    return "st_gwd_lt_dis_equipped"
+  end
+  -- a multi-use item is disassembled only whole: the parts of a half-used one would be a gain
+  local max = item:get_max_uses()
+  if max > 0 and item:get_remaining_uses() ~= max then
+    return "st_gwd_lt_dis_partial"
+  end
+  if plan.kind == "weapon" and not find_tool(plan.tier) then
+    return "st_gwd_lt_dis_need_tool_" .. plan.tier
+  end
+  if plan.kind == "outfit" and not knife_in_slot() then
+    return "st_gwd_lt_dis_need_knife"
+  end
+  return nil
+end
+
+local function play(path)
+  if path and path ~= "" then
+    snd = sound_object(path)
+    snd:play(db.actor, 0, sound_object.s2d)
+  end
+end
+
+local function give(section, n)
+  local actor = db.actor
+  for _ = 1, n do
+    alife():create(section, actor:position(), actor:level_vertex_id(), actor:game_vertex_id(), actor:id())
+  end
+end
+
+-- The cartridges of the magazine back to the inventory, the addons off (before the weapon is released)
+local function strip_weapon(item, section)
+  local ini = system_ini()
+  local actor = db.actor
+  local n = item:get_ammo_in_magazine()
+  if n and n > 0 then
+    local list = alun_utils.parse_list(ini, section, "ammo_class")
+    local ammo = list[(item:get_ammo_type() or 0) + 1]
+    if ammo and ini:section_exist(ammo) then
+      create_ammo(ammo, actor:position(), actor:level_vertex_id(), actor:game_vertex_id(), actor:id(), n)
+    end
+    item:set_ammo_elapsed(0)
+  end
+  if item.weapon_addon_detach then
+    -- the engine detaches only what is attached (CanDetach); every addon the weapon knows is tried
+    local names = alun_utils.parse_list(ini, section, "scopes")
+    for _, key in ipairs({"scope_name", "silencer_name", "grenade_launcher_name"}) do
+      local name = ini:r_string_ex(section, key)
+      if name and name ~= "" then
+        names[#names + 1] = name
+      end
+    end
+    for i = 1, #names do
+      if ini:section_exist(names[i]) then
+        item:weapon_addon_detach(names[i])
+      end
+    end
+  end
+  -- a weapon section with an integrated scope (dxr_scopes: parent_section and the addons_table)
+  local parent_section = ini:r_string_ex(section, "parent_section")
+  if parent_section and parent_section ~= section and ini:section_exist("addons_table") then
+    local addons_table = alun_utils.collect_sections(ini, {"addons_table"})
+    for addon in pairs(addons_table) do
+      if string.find(section, addon, 1, true) and ini:section_exist(addon) then
+        give(addon, 1)
+        break
+      end
+    end
+  end
+end
+
+local function roll(range, item)
+  local n = math.random(range[1], range[2])
+  local cond = math.max(0, math.min(1, item:condition()))
+  return math.max(1, math.floor(n * (0.4 + 0.6 * cond) + 0.5))
+end
+
+-- The wear of the tool; true - it broke
+local function wear_tool(tool, uses)
+  local step = 1 / uses
+  local c = tool:condition() - step
+  if c < step * 0.5 then
+    local se = alife_object(tool:id())
+    if se then
+      alife_release(se, true)
+    end
+    return true
+  end
+  tool:set_condition(c)
+  return false
+end
+
+local function perform(item, plan)
+  local section = item:section()
+  local name = item_name(section)
+  local created, part = 0, plan.part
+  local broke = nil
+  if plan.kind == "recipe" then
+    for i = 1, #plan.parts do
+      local p, count, chance = plan.parts[i][1], plan.parts[i][2], plan.parts[i][3]
+      for _ = 1, count do
+        if math.random(100) <= chance then
+          give(p, 1)
+          created = created + 1
+        end
+      end
+    end
+    part = nil
+  elseif plan.kind == "weapon" then
+    local tool, tool_tier, uses = find_tool(plan.tier)
+    created = roll(plan.range, item)
+    if tool_tier and tool_tier >= 3 then
+      created = created + math.floor(load_cfg().weapons.best_bonus)
+    end
+    strip_weapon(item, section)
+    give(part, created)
+    if tool and wear_tool(tool, uses) then
+      broke = tool:section()
+    end
+  else
+    created = roll(plan.range, item)
+    give(part, created)
+    local knife = knife_in_slot()
+    local wear = load_cfg().outfits.knife_wear
+    if knife and wear > 0 then
+      knife:set_condition(math.max(0, knife:condition() - wear))
+    end
+  end
+  local se = alife_object(item:id())
+  if se then
+    alife_release(se, true)
+  end
+  log("disassemble %s: %d x %s", section, created, tostring(part))
+  local text
+  if part then
+    text = strformat(tr("st_gwd_lt_disassembled_part_fmt"), name, created, item_name(part))
+  else
+    text = strformat(tr("st_gwd_lt_disassembled_fmt"), name, created)
+  end
+  if broke then
+    text = text .. "\\n" .. strformat(tr("st_gwd_lt_tool_broke_fmt"), item_name(broke))
+  end
+  SetHudMsg(text, 5)
+  if type(addons.inventory_reload) == "function" then
+    addons.inventory_reload()
+  end
+end
+
+-- The end of the work: everything is checked again (the item may have been moved or dropped meanwhile)
+local function finish_work()
+  local w = work
+  work = nil
+  if not (w and db.actor) then
+    return true
+  end
+  local item = level.object_by_id(w.id)
+  local plan = item and plan_of(item, item:section())
+  if not plan then
+    SetHudMsg(tr("st_gwd_lt_dis_failed"), 4)
+    return true
+  end
+  local why = refusal(item, plan)
+  if why then
+    SetHudMsg(tr(why), 4)
+    return true
+  end
+  perform(item, plan)
+  return true
+end
+
+-- The action of the menu line (ctx of register_item_menu)
+function on_click(ctx)
+  local item = ctx.item
+  if not (db.actor and item) then
+    return
+  end
+  local plan = plan_of(item, ctx.section)
+  if not plan then
+    return
+  end
+  if work then
+    SetHudMsg(tr("st_gwd_lt_dis_busy"), 3)
+    return
+  end
+  local why = refusal(item, plan)
+  if why then
+    SetHudMsg(tr(why), 4)
+    return
+  end
+  if cats.opt("confirm_disassemble") and not is_armed(ctx.id) then
+    armed = {id = ctx.id, till = time_global() + CONFIRM_MS}
+    SetHudMsg(tr("st_gwd_lt_disassemble_hint"), 4)
+    return
+  end
+  armed = nil
+  work = {id = ctx.id}
+  local c = load_cfg()
+  if plan.kind == "weapon" then
+    play(c.weapons and c.weapons.sound)
+  elseif plan.kind == "outfit" then
+    play(c.outfits and c.outfits.sound)
+  end
+  SetHudMsg(strformat(tr("st_gwd_lt_dis_working_fmt"), item_name(ctx.section)), 3)
+  CreateTimeEvent(TIME_EVENT, TIME_EVENT_ACT, WORK_S, finish_work)
+end
+
+-- addon_reload / the end of the Lua state
+function reset()
+  RemoveTimeEvent(TIME_EVENT, TIME_EVENT_ACT)
+  cfg = nil
+  armed = nil
+  work = nil
+  snd = nil
+end

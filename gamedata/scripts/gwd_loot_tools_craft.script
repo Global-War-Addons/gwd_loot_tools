@@ -1,0 +1,167 @@
+-- gwd_loot_tools_craft - "assemble" an item from parts: the recipes of [craft] of configs\gwd_loot_tools\disassemble.ltx
+-- ("result = ingredient:count, ingredient:count, ...").
+--
+-- Every recipe is a line of the item menu (side "actor", mode "inventory") shown at each of its ingredients:
+-- "Assemble: <result> (have / need)" - the counts of the clicked ingredient. The action checks every ingredient, takes
+-- the needed number of items (the ones not in a slot) and creates the result in the inventory. A recipe whose result or
+-- ingredient is not in the game is skipped (a warning in the log). No save data, nothing to take back but the menu
+-- lines (gwd_loot_tools_main). Logs: utils.debug, lines start with [addon:gwd_loot_tools].
+
+local ADDON_ID = "gwd_loot_tools"
+local INI_PATH = "gwd_loot_tools\\disassemble.ltx"
+-- The menu lines are registered once per recipe, up to this many
+MAX_RECIPES = 16
+local MENU_PREFIX = "gwd_loot_tools_craft_"
+
+local cats = gwd_loot_tools_cats
+
+local recipes = nil -- {{result = section, need = {{section, count}, ...}}, ...}
+
+local function log(fmt, ...)
+  utils.debug("[addon:" .. ADDON_ID .. "] " .. fmt, ...)
+end
+
+local function tr(id)
+  return game.translate_string(id)
+end
+
+local function item_name(section)
+  return tr(system_ini():r_string_ex(section, "inv_name") or section)
+end
+
+local function load_recipes()
+  if recipes then
+    return recipes
+  end
+  recipes = {}
+  local ini = ini_file(INI_PATH)
+  if not ini:section_exist("craft") then
+    return recipes
+  end
+  local sys = system_ini()
+  local n = ini:line_count("craft")
+  for i = 0, n - 1 do
+    local ok, result, value = ini:r_line("craft", i, "", "")
+    if ok and value ~= "" and #recipes < MAX_RECIPES then
+      local need, valid = {}, sys:section_exist(result)
+      for entry in string.gmatch(value, "[^,]+") do
+        local sec, count = string.match(entry, "^%s*([^:%s]+)%s*:?%s*(%d*)%s*$")
+        if sec and sys:section_exist(sec) then
+          need[#need + 1] = {sec, math.max(1, tonumber(count) or 1)}
+        else
+          valid = false
+        end
+      end
+      if valid and #need > 0 then
+        recipes[#recipes + 1] = {result = result, need = need}
+      else
+        utils.warn("[addon:%s] %s: craft of '%s' has a section that is not in the game, skipped", ADDON_ID, INI_PATH,
+          tostring(result))
+      end
+    end
+  end
+  return recipes
+end
+
+-- The items of a section the actor has and may give (not in a slot): array of game objects
+local function items_of(section)
+  local actor = db.actor
+  local out = {}
+  actor:iterate_inventory(function(_, item)
+    if item:section() == section then
+      local in_slot = false
+      for slot = 1, 16 do
+        local o = actor:item_in_slot(slot)
+        if o and o:id() == item:id() then
+          in_slot = true
+          break
+        end
+      end
+      if not in_slot then
+        out[#out + 1] = item
+      end
+    end
+    return false
+  end, actor)
+  return out
+end
+
+local function need_of(recipe, section)
+  for i = 1, #recipe.need do
+    if recipe.need[i][1] == section then
+      return recipe.need[i][2]
+    end
+  end
+  return nil
+end
+
+local function craft(index)
+  local recipe = load_recipes()[index]
+  if not (recipe and db.actor) then
+    return
+  end
+  local taken = {}
+  for i = 1, #recipe.need do
+    local sec, count = recipe.need[i][1], recipe.need[i][2]
+    local have = items_of(sec)
+    if #have < count then
+      SetHudMsg(strformat(tr("st_gwd_lt_craft_missing_fmt"), item_name(sec), #have, count), 4)
+      return
+    end
+    taken[#taken + 1] = {have, count}
+  end
+  for i = 1, #taken do
+    local have, count = taken[i][1], taken[i][2]
+    for k = 1, count do
+      local se = alife_object(have[k]:id())
+      if se then
+        alife_release(se, true)
+      end
+    end
+  end
+  local actor = db.actor
+  alife():create(recipe.result, actor:position(), actor:level_vertex_id(), actor:game_vertex_id(), actor:id())
+  log("craft %s", recipe.result)
+  SetHudMsg(strformat(tr("st_gwd_lt_crafted_fmt"), item_name(recipe.result)), 4)
+  if type(addons.inventory_reload) == "function" then
+    addons.inventory_reload()
+  end
+end
+
+-- The menu lines for gwd_loot_tools_main: an array of the defs of addons.register_item_menu (one per recipe)
+function menu_defs()
+  local defs = {}
+  local list = load_recipes()
+  for i = 1, #list do
+    local index = i
+    defs[#defs + 1] = {
+      id = MENU_PREFIX .. index, side = "actor", modes = {"inventory"}, order = 430 + index,
+      text = function(ctx)
+        local r = load_recipes()[index]
+        local need = r and need_of(r, ctx.section) or 0
+        return strformat(tr("st_gwd_lt_craft_fmt"), item_name(r and r.result or ""), #items_of(ctx.section), need)
+      end,
+      condition = function(ctx)
+        local r = load_recipes()[index]
+        return cats.enabled() and r ~= nil and need_of(r, ctx.section) ~= nil
+      end,
+      action = function()
+        craft(index)
+      end
+    }
+  end
+  return defs
+end
+
+-- The ids of every menu line this module may have registered (on_unload)
+function menu_ids()
+  local ids = {}
+  for i = 1, MAX_RECIPES do
+    ids[#ids + 1] = MENU_PREFIX .. i
+  end
+  return ids
+end
+
+function reset()
+  recipes = nil
+end

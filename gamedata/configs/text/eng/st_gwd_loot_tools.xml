@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Strings of the gwd_loot_tools addon (English). The same ids must be in text\rus\: there is no fallback to another language.
+  Option captions - ui_mm_<option id>, hints - ui_mm_<option id>_hint, the caption of the tab - ui_mm_gwd_loot_tools.
+-->
+<string_table>
+    <string id="ui_mm_gwd_loot_tools">
+        <text>Loot tools</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_enabled">
+        <text>Loot tools</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_enabled_hint">
+        <text>Item menu lines: "Take all such", "Take all by the filter" at a corpse and a box, "Combine all multi-use items", "Disassemble". Refilling the window after a transfer needs an engine whose lists can be refreshed.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_autoloot_on_open">
+        <text>Auto pick-up when a search opens</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_autoloot_on_open_hint">
+        <text>When a search of a corpse or a box opens, it takes the items by the filter (the categories below) at once. Off by default. It never searches living companions.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_weapons">
+        <text>Take: weapons</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_weapons_hint">
+        <text>Filter of "Take all by the filter" and of the auto pick-up: weapons and grenades.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_armor">
+        <text>Take: armor</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_armor_hint">
+        <text>Filter: armor and helmets.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_ammo">
+        <text>Take: ammo</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_ammo_hint">
+        <text>Filter: ammo.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_food">
+        <text>Take: food</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_food_hint">
+        <text>Filter: food and drinks.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_medical">
+        <text>Take: medical</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_medical_hint">
+        <text>Filter: medkits, bandages, antirad.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_artefacts">
+        <text>Take: artefacts</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_artefacts_hint">
+        <text>Filter: artefacts.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_misc">
+        <text>Take: misc</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_misc_hint">
+        <text>Filter: everything else (devices, parts, documents).</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_valuable">
+        <text>Take: valuables</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_take_valuable_hint">
+        <text>Filter: also take any item that costs at least the cost threshold below, even if its category is not checked.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_min_cost">
+        <text>Valuable: from cost</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_min_cost_hint">
+        <text>Cost threshold of "valuable" (when "Take: valuables" is on).</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_respect_weight">
+        <text>Do not overload</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_respect_weight_hint">
+        <text>Do not take items that would push the weight over the walking limit. The most expensive items go first.</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_skip_junk">
+        <text>Skip junk</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_skip_junk_hint">
+        <text>Do not take items marked as junk (from gwd_inventory_sorting, or from the list in configs\gwd_loot_tools\loot_categories.ltx without it).</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_confirm_disassemble">
+        <text>Confirm disassembling</text>
+    </string>
+    <string id="ui_mm_gwd_loot_tools_confirm_disassemble_hint">
+        <text>Disassembling needs a second click on the menu line "Disassemble: confirm" within 10 seconds.</text>
+    </string>
+    <string id="st_gwd_lt_cat_ammo">
+        <text>ammo</text>
+    </string>
+    <string id="st_gwd_lt_cat_armor">
+        <text>armor</text>
+    </string>
+    <string id="st_gwd_lt_cat_artefacts">
+        <text>artefacts</text>
+    </string>
+    <string id="st_gwd_lt_cat_food">
+        <text>food</text>
+    </string>
+    <string id="st_gwd_lt_cat_medical">
+        <text>medical</text>
+    </string>
+    <string id="st_gwd_lt_cat_misc">
+        <text>misc</text>
+    </string>
+    <string id="st_gwd_lt_cat_weapons">
+        <text>weapons</text>
+    </string>
+    <string id="st_gwd_lt_combine_all">
+        <text>Combine all multi-use items</text>
+    </string>
+    <string id="st_gwd_lt_combined_fmt">
+        <text>Combined: changed %d, empty ones removed %d</text>
+    </string>
+    <string id="st_gwd_lt_dis_equipped">
+        <text>The item is worn or in a slot: put it into the backpack first</text>
+    </string>
+    <string id="st_gwd_lt_dis_failed">
+        <text>This item cannot be disassembled now</text>
+    </string>
+    <string id="st_gwd_lt_disassemble">
+        <text>Disassemble</text>
+    </string>
+    <string id="st_gwd_lt_disassemble_confirm">
+        <text>Disassemble: confirm</text>
+    </string>
+    <string id="st_gwd_lt_disassemble_hint">
+        <text>Choose "Disassemble: confirm" in the menu of this item within 10 seconds</text>
+    </string>
+    <string id="st_gwd_lt_disassembled_fmt">
+        <text>Disassembled: %s. Parts received: %d</text>
+    </string>
+    <string id="st_gwd_lt_nothing_combined">
+        <text>Nothing to combine</text>
+    </string>
+    <string id="st_gwd_lt_nothing_taken">
+        <text>Nothing to take</text>
+    </string>
+    <string id="st_gwd_lt_overweight_fmt">
+        <text>Left because of the weight: %d</text>
+    </string>
+    <string id="st_gwd_lt_take_category">
+        <text>Take all: %s</text>
+    </string>
+    <string id="st_gwd_lt_take_filtered">
+        <text>Take all by the filter</text>
+    </string>
+    <string id="st_gwd_lt_take_same">
+        <text>Take all such</text>
+    </string>
+    <string id="st_gwd_lt_taken_fmt">
+        <text>Items taken: %d</text>
+    </string>
+    <string id="st_gwd_lt_dis_quest">
+        <text>A quest item cannot be disassembled</text>
+    </string>
+    <string id="st_gwd_lt_dis_partial">
+        <text>A used item cannot be disassembled: only a whole one can be</text>
+    </string>
+    <!-- Tools and parts of the disassembly, the craft -->
+    <string id="st_gwd_tool_basic">
+        <text>Screwdrivers and wrenches</text>
+    </string>
+    <string id="st_gwd_tool_basic_descr">
+        <text>Screwdrivers, open-end wrenches and a punch in a canvas roll. Enough to take a pistol, a submachine gun or a shotgun apart.\n\nDisassembles: pistols, SMGs, shotguns. Wear: about 15 disassemblies.</text>
+    </string>
+    <string id="st_gwd_tool_fitter">
+        <text>Fitter's kit</text>
+    </string>
+    <string id="st_gwd_tool_fitter_descr">
+        <text>A box of sockets, pullers and needle files. It handles assault rifles and rifles, small guns all the more.\n\nDisassembles: everything the screwdrivers do plus assault rifles and rifles. Wear: about 25 disassemblies.</text>
+    </string>
+    <string id="st_gwd_tool_gunsmith">
+        <text>Gunsmith's kit</text>
+    </string>
+    <string id="st_gwd_tool_gunsmith_descr">
+        <text>The full kit of a gunsmith: a vice, mandrels, gauges, special wrenches. It takes sniper rifles, machine guns and launchers apart, and the parts come off more carefully - one more of them.\n\nDisassembles: any weapon, +1 part. Wear: about 40 disassemblies.</text>
+    </string>
+    <string id="st_gwd_weapon_parts">
+        <text>Weapon parts</text>
+    </string>
+    <string id="st_gwd_weapon_parts_descr">
+        <text>Springs, firing pins, bolt catches, pins and other small things from stripped weapons.\n\nPick them as a part in the weapon repair window: one part adds +6% to the repair and is spent. 8 parts assemble a repair kit.</text>
+    </string>
+    <string id="st_gwd_armor_materials">
+        <text>Armour materials</text>
+    </string>
+    <string id="st_gwd_armor_materials_descr">
+        <text>Kevlar scraps, armour plates, straps and pieces of rubberised fabric from stripped suits and helmets.\n\nPick them as a part in the armour repair window: one piece adds +6% to the repair and is spent. 8 pieces assemble an armour repair kit.</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_tool_1">
+        <text>A tool is needed: screwdrivers and wrenches (or better)</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_tool_2">
+        <text>A tool is needed: a fitter's kit (or a gunsmith's kit)</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_tool_3">
+        <text>A tool is needed: a gunsmith's kit</text>
+    </string>
+    <string id="st_gwd_lt_dis_need_knife">
+        <text>A knife in the knife slot is needed to cut the armour</text>
+    </string>
+    <string id="st_gwd_lt_dis_busy">
+        <text>Wait, the previous disassembly is still going on</text>
+    </string>
+    <string id="st_gwd_lt_dis_working_fmt">
+        <text>Taking apart: %s...</text>
+    </string>
+    <string id="st_gwd_lt_disassembled_part_fmt">
+        <text>Disassembled: %s. Got: %d x %s</text>
+    </string>
+    <string id="st_gwd_lt_tool_broke_fmt">
+        <text>The tool wore out and broke: %s</text>
+    </string>
+    <string id="st_gwd_lt_craft_fmt">
+        <text>Assemble: %s (have %d of %d)</text>
+    </string>
+    <string id="st_gwd_lt_craft_missing_fmt">
+        <text>Not enough: %s (have %d of %d)</text>
+    </string>
+    <string id="st_gwd_lt_crafted_fmt">
+        <text>Assembled: %s</text>
+    </string>
+</string_table>
