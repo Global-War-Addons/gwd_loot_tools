@@ -2,7 +2,7 @@
 ; (gwd_loot_tools_disassemble.script, gwd_loot_tools_craft.script).
 ;
 ; Every weapon is disassembled into weapon parts, every outfit and helmet into armour materials ([weapons], [outfits]).
-; A weapon needs a tool of its tier or higher in the inventory (the items gwd_tool_* of mod_system_gwd_loot_tools.ltx:
+; A weapon needs a tool of its tier or higher in the inventory (the items gwd_loot_tools_tool_* of mod_system_gwd_loot_tools.ltx:
 ; gwd_tool_tier, gwd_tool_uses); the lowest tool that fits is used and wears by 1 / gwd_tool_uses. An outfit or a helmet
 ; needs a knife in the knife slot. The attached addons (scope, silencer, grenade launcher) and the cartridges in the
 ; magazine come back to the inventory. An item in a slot, a quest item and a used multi-use item are never disassembled.
@@ -11,7 +11,7 @@
 ; 1; the tool of the highest tier adds best_tool_bonus.
 
 [weapons]
-part            = gwd_weapon_parts
+part            = gwd_loot_tools_weapon_parts
 ; the "kind" line of the weapon section -> the tier of the tool it needs (a kind that is not here is not disassembled)
 kind_w_pistol   = 1
 kind_w_smg      = 1
@@ -29,7 +29,7 @@ best_tool_bonus = 1
 sound           = interface\inv_detach_addon
 
 [outfits]
-part            = gwd_armor_materials
+part            = gwd_loot_tools_armor_materials
 ; the cost of the outfit: below cost_mid - the parts of "low", below cost_high - "mid", else "high"
 cost_mid        = 8000
 cost_high       = 25000
@@ -50,6 +50,6 @@ sound           = interface\items\inv_items_cloth_1
 ; The craft: "result section = ingredient:count, ingredient:count, ...". The line "Assemble: <result>" is shown at
 ; every ingredient of a recipe in the inventory; the ingredients are taken, the result is given.
 [craft]
-itm_repairkit_tier_1 = gwd_weapon_parts:8
-itm_repairkit_tier_2 = gwd_weapon_parts:12, steel_wool:1
-itm_outfit_toolkit   = gwd_armor_materials:8
+itm_repairkit_tier_1 = gwd_loot_tools_weapon_parts:8
+itm_repairkit_tier_2 = gwd_loot_tools_weapon_parts:12, steel_wool:1
+itm_outfit_toolkit   = gwd_loot_tools_armor_materials:8
